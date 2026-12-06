@@ -1,0 +1,14 @@
+{
+  "name": "decisiondock",
+  "version": "1.0.0",
+  "description": "Connects Confluence decisions with Jira work and flags conflicts.",
+  "main": "src/index.js",
+  "scripts": {
+    "build:ui": "cd static/dashboard && npm install && npm run build",
+    "deploy": "npm run build:ui && forge deploy"
+  },
+  "dependencies": {
+    "@forge/api": "^6.0.0",
+    "@forge/resolver": "^1.6.0"
+  }
+}

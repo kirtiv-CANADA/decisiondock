@@ -1,0 +1,37 @@
+# DecisionDock - Forge manifest (MODULE 1)
+#
+# IMPORTANT: run `forge create` first. It generates a real app id.
+# Keep YOUR generated `app.id` line below and replace the placeholder.
+# If `forge create` gives a different runtime name, use that one.
+#
+# All permissions (scopes) for ALL 4 modules are declared here now,
+# so you never need to change them (changing scopes later forces
+# `forge install --upgrade`).
+
+modules:
+  jira:globalPage:
+    - key: decisiondock-page
+      resource: main
+      resolver:
+        function: resolver
+      title: DecisionDock
+  function:
+    - key: resolver
+      handler: index.handler
+
+resources:
+  - key: main
+    path: static/dashboard/build
+
+app:
+  id: ari:cloud:ecosystem::app/121e435e-fdab-444e-a9bf-bfeaf7244a01
+  runtime:
+    name: nodejs22.x
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:page:confluence
+    - read:space:confluence
+    - storage:app
