@@ -120,3 +120,49 @@ export async function fetchPageBody(pageId) {
   const data = await readJson(response, 'Confluence page');
   return storageToText(data.body?.storage?.value);
 }
+
+/**
+ * (Added in Module 2) Fetch Confluence pages page-by-page (following the
+ * cursor), so decision pages are not missed on sites with 100+ pages.
+ * `maxRequests` x `limit` pages at most (default 3 x 100 = 300).
+ */
+export async function fetchAllPages(maxRequests = 3, limit = 100) {
+  const spaceKeys = await fetchSpaceKeys();
+  const pages = [];
+  let cursor = null;
+
+  for (let i = 0; i < maxRequests; i++) {
+    const response = cursor
+      ? await api
+          .asUser()
+          .requestConfluence(
+            route`/wiki/api/v2/pages?body-format=storage&status=current&limit=${limit}&cursor=${cursor}`
+          )
+      : await api
+          .asUser()
+          .requestConfluence(
+            route`/wiki/api/v2/pages?body-format=storage&status=current&limit=${limit}`
+          );
+    const data = await readJson(response, 'Confluence pages');
+    const base = data._links?.base || '';
+
+    for (const raw of data.results || []) {
+      pages.push(
+        createPage({
+          id: raw.id,
+          title: raw.title || '',
+          body: storageToText(raw.body?.storage?.value),
+          url: raw._links?.webui ? `${base}${raw._links.webui}` : '',
+          spaceKey: spaceKeys[raw.spaceId] || String(raw.spaceId || ''),
+          lastUpdated: raw.version?.createdAt || '',
+        })
+      );
+    }
+
+    const next = data._links?.next;
+    if (!next) break;
+    cursor = new URL(next, 'https://placeholder.invalid').searchParams.get('cursor');
+    if (!cursor) break;
+  }
+  return pages;
+}

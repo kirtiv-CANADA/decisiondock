@@ -1,13 +1,54 @@
 // src/resolvers/scanResolver.js
-// MODULE 1: STUBS returning mock data.
-// MODULE 2: replace the inside of these functions with the real scan.
-// Keep the function names and the return shape (ok(...)) unchanged.
+// REAL in Module 2 (was a stub in Module 1).
+// Same function names and same return shapes as before.
+//
+// runScan:      Jira + Confluence -> decisions -> findings -> saved
+// getFindings:  last saved findings
+// getDecisions: last saved decisions
 
-import { ok } from '../shared/schema.js';
-import { mockFindings, mockDecisions } from '../shared/mockData.js';
+import { ok, fail } from '../shared/schema.js';
+import { HISTORY_ACTIONS } from '../shared/constants.js';
+import { fetchIssues, fetchAllPages } from '../services/atlassianClient.js';
+import { extractDecisions } from '../services/decisionExtractor.js';
+import { analyze } from '../services/conflictEngine.js';
+import * as storage from '../services/storage.js';
 
-export const runScan = async () => ok(mockFindings);
+export const runScan = async () => {
+  try {
+    const [issues, pages] = await Promise.all([fetchIssues(100), fetchAllPages(3, 100)]);
 
-export const getFindings = async () => ok(mockFindings);
+    const extracted = extractDecisions(pages);
+    const overrides = await storage.getOverrides();
+    const { decisions, findings } = analyze(extracted, issues, overrides);
 
-export const getDecisions = async () => ok(mockDecisions);
+    await storage.saveDecisions(decisions);
+    const savedFindings = await storage.saveFindings(findings);
+
+    await storage.addHistory(
+      HISTORY_ACTIONS.SCAN_RUN,
+      '',
+      `Scanned ${issues.length} issues and ${pages.length} pages: ` +
+        `${decisions.length} decisions, ${savedFindings.length} findings.`
+    );
+
+    return ok(savedFindings);
+  } catch (e) {
+    return fail(e);
+  }
+};
+
+export const getFindings = async () => {
+  try {
+    return ok(await storage.getFindings());
+  } catch (e) {
+    return fail(e);
+  }
+};
+
+export const getDecisions = async () => {
+  try {
+    return ok(await storage.getDecisions());
+  } catch (e) {
+    return fail(e);
+  }
+};
