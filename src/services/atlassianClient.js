@@ -166,3 +166,56 @@ export async function fetchAllPages(maxRequests = 3, limit = 100) {
   }
   return pages;
 }
+
+/**
+ * (Added in Module 3) Fetch ONE Confluence page as a Page (title, url, body).
+ * Used by the Evidence Viewer.
+ */
+export async function fetchPage(pageId) {
+  const response = await api
+    .asUser()
+    .requestConfluence(route`/wiki/api/v2/pages/${pageId}?body-format=storage`);
+  const raw = await readJson(response, 'Confluence page');
+  const base = raw._links?.base || '';
+  return createPage({
+    id: raw.id,
+    title: raw.title || '',
+    body: storageToText(raw.body?.storage?.value),
+    url: raw._links?.webui ? `${base}${raw._links.webui}` : '',
+    spaceKey: String(raw.spaceId || ''),
+    lastUpdated: raw.version?.createdAt || '',
+  });
+}
+
+/**
+ * (Added in Module 3) Fetch specific Jira issues by key, as Issue[].
+ * Used by the Evidence Viewer.
+ */
+export async function fetchIssuesByKeys(keys) {
+  // only accept real issue keys (e.g. PROJ-45) before putting them in JQL
+  const safe = [...new Set(keys || [])].filter((k) => /^[A-Za-z][A-Za-z0-9_]*-\d+$/.test(k));
+  if (!safe.length) return [];
+  const jql = `key in (${safe.join(',')})`;
+
+  const response = await api
+    .asUser()
+    .requestJira(
+      route`/rest/api/3/search/jql?jql=${jql}&maxResults=100&fields=summary,description,status,assignee,labels`
+    );
+  const data = await readJson(response, 'Jira search');
+
+  return (data.issues || []).map((raw) => {
+    const f = raw.fields || {};
+    const siteOrigin = new URL(raw.self).origin;
+    return createIssue({
+      id: raw.id,
+      key: raw.key,
+      summary: f.summary || '',
+      description: cleanText(adfToText(f.description)),
+      status: f.status?.name || '',
+      assignee: f.assignee?.displayName || null,
+      url: `${siteOrigin}/browse/${raw.key}`,
+      labels: f.labels || [],
+    });
+  });
+}

@@ -1,50 +1,38 @@
 // src/App.jsx
-// App shell with tabs.
-// Module 1: only the "Data" tab.
-// Module 2: adds a "Scan" tab (one import + one entry in TABS).
-// Module 3: adds "Dashboard" and makes it the default tab.
+// App shell: dark sidebar + the active page.
+// Module 1: Data page.  Module 2: Scan page.
+// Module 3: Dashboard page (default) and the sidebar.
 
 import { useState } from 'react';
+import Sidebar from './components/Sidebar.jsx';
+import DashboardView from './pages/DashboardView.jsx';
 import DataView from './pages/DataView.jsx';
+import ScanView from './pages/ScanView.jsx';
 
-const TABS = [
+const VIEWS = [
+  { id: 'dashboard', label: 'Dashboard', component: DashboardView },
   { id: 'data', label: 'Data', component: DataView },
+  { id: 'scan', label: 'Scan', component: ScanView },
 ];
 
 export default function App() {
-  const [activeId, setActiveId] = useState(TABS[0].id);
-  const active = TABS.find((t) => t.id === activeId) || TABS[0];
+  const [activeId, setActiveId] = useState(VIEWS[0].id);
+  const active = VIEWS.find((v) => v.id === activeId) || VIEWS[0];
   const ActiveView = active.component;
 
   return (
-    <div className="mx-auto max-w-6xl p-6">
-      <header className="mb-6">
-        <h1 className="text-2xl font-bold">DecisionDock</h1>
-        <p className="text-sm text-slate-600">
-          Your team's decisions, connected to the work that depends on them.
-        </p>
-      </header>
-
-      <nav className="mb-6 flex gap-1 border-b border-slate-200" aria-label="Sections">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveId(tab.id)}
-            aria-current={tab.id === activeId ? 'page' : undefined}
-            className={
-              'px-4 py-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ' +
-              (tab.id === activeId
-                ? 'border-b-2 border-blue-700 text-blue-700'
-                : 'text-slate-600 hover:text-slate-900')
-            }
-          >
-            {tab.label}
-          </button>
-        ))}
-      </nav>
-
-      <ActiveView />
+    <div className="flex min-h-[680px] flex-col md:flex-row">
+      <Sidebar
+        items={VIEWS.map(({ id, label }) => ({ id, label }))}
+        activeId={active.id}
+        onSelect={setActiveId}
+      />
+      <main className="min-w-0 flex-1 p-6">
+        {active.id !== 'dashboard' && (
+          <h1 className="mb-6 text-2xl font-bold text-slate-900">{active.label}</h1>
+        )}
+        <ActiveView />
+      </main>
     </div>
   );
 }

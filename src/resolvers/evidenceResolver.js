@@ -1,14 +1,27 @@
 // src/resolvers/evidenceResolver.js
-// MODULE 1: STUBS returning mock data.
-// MODULE 3: replace the inside with the real evidence logic.
-// Keep the function names and the return shape unchanged.
+// REAL in Module 3 (was a stub in Module 1).
+// Same function names and the same { ok, data } / { ok, error } format.
 
-import { ok } from '../shared/schema.js';
-import { mockEvidence, mockHistory } from '../shared/mockData.js';
+import { ok, fail } from '../shared/schema.js';
+import { buildEvidence } from '../services/evidenceService.js';
+import * as storage from '../services/storage.js';
 
+// payload: { findingId }
 export const getEvidence = async (req) => {
-  const findingId = req?.payload?.findingId;
-  return ok(mockEvidence(findingId));
+  try {
+    const findingId = req?.payload?.findingId;
+    if (!findingId) return fail('findingId is required');
+    return ok(await buildEvidence(findingId));
+  } catch (e) {
+    return fail(e);
+  }
 };
 
-export const getHistory = async () => ok(mockHistory);
+// newest entry first
+export const getHistory = async () => {
+  try {
+    return ok(await storage.getHistory());
+  } catch (e) {
+    return fail(e);
+  }
+};

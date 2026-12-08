@@ -15,7 +15,7 @@ import * as storage from '../services/storage.js';
 
 export const runScan = async () => {
   try {
-    const [issues, pages] = await Promise.all([fetchIssues(100), fetchAllPages(3, 100)]);
+    const [issues, pages] = await Promise.all([fetchIssues(100), fetchAllPages(15, 100)]);
 
     const extracted = extractDecisions(pages);
     const overrides = await storage.getOverrides();
